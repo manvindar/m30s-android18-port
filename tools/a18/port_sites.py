@@ -32,7 +32,7 @@ for ver, img in (('11', img11), ('21', img21)):
         try: apex_file(img, ap, inner, f'{W}/{n}.{ver}', f'{n}{ver}')
         except Exception as e: print('EXTRACT FAIL', ver, n, repr(e)); continue
         print('DP%s %-22s sha256 %s' % (ver, n, hashlib.sha256(open(f'{W}/{n}.{ver}', 'rb').read()).hexdigest()))
-spec_ld = importlib.util.spec_from_file_location('pb', TAB + '/tools/bpf/patch_binaries.py'); pb = importlib.util.module_from_spec(spec_ld); spec_ld.loader.exec_module(pb)
+pb = type('pb', (), {}); _src = open(TAB + '/tools/bpf/patch_binaries.py').read(); _ns = {}; exec(_src[:_src.index('def main')], _ns); [setattr(pb, k, v) for k, v in _ns.items()]
 def insn(d, a):
     i = next(md.disasm(d[a:a + 4], a), None); return f'{i.mnemonic} {i.op_str}' if i else '?'
 def win(d, a, n=4): return '\n'.join(('  => ' if k == 0 else '     ') + f'{a + k*4:#x}: {insn(d, a + k*4)}' for k in range(-n, n + 1))
