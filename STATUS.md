@@ -27,3 +27,12 @@
 - Same build then failed at `patch_libui.py`: no `cmp w0,#0x23 ; b.gt` hits. Inspection of DP21 /system/lib64/libui.so: strings show only Gralloc4Mapper (60 hits) and Gralloc5Mapper (49); Gralloc2Mapper, Gralloc3Mapper, IMapper@2/@3 and android_get_device_api_level are absent (0 hits).
 - The M30s vendor (Samsung, Android 10 base) only has HIDL gralloc mapper 2.1. A byte patch cannot restore code that no longer exists; the port needs a compatibility layer (not a patch). Later patches were not reached.
 - Not built, not tested, not booted.
+
+## Experiment: DP11 libui swap (HAG-52 option 1, 2026-12-08, CI-only, UNTESTED, not device-safe)
+Archive repo branch a18-beta1, build-image.yml run 47911140740 (rerun after a SourceForge donor-download cut), overlay `tools/a18/overlay_libui.py`.
+- DP11 libui pinned from the A17 GSI (same URL/SHA as the A17 build, d735a3b1...). Hashes: lib64 31830cbf48ce534f78854296cdd37a2268b8438ee31562016427e18933aaeaab, lib a42097a7ef2cc42fef330bfc30471d3bd11bd4240b425bf70b1ddd746e1d7fc8.
+- Passed with DP11 libui (both bitnesses, swcodec copies): patch_libui, libc/linkers, libprocessgroup_setup, libmeminfo, libbinder, netd spawn, services.jar.
+- libandroid_runtime budget-watcher patch: DP21 trampolines changed (the only same-target pair is unrelated code). SKIPPED, original kept (only Maps-style listener crash, not boot-critical). Not verified.
+- STOP: tethering apex `netbpfload` unknown build 7cd92bd4f85fb2b5. Patch tables are per build: ~19 kernel-4.9 gate/sysctl sites by hand-matched disassembly; netd_updatable, service_connectivity, bluetooth, netd.o need the same.
+- Not checked: libui(DP11) vs DP21 libgui/SurfaceFlinger ABI (needs a device boot).
+No image produced, nothing flashed/booted/published.
