@@ -36,3 +36,40 @@ Archive repo branch a18-beta1, build-image.yml run 47911140740 (rerun after a So
 - STOP: tethering apex `netbpfload` unknown build 7cd92bd4f85fb2b5. Patch tables are per build: ~19 kernel-4.9 gate/sysctl sites by hand-matched disassembly; netd_updatable, service_connectivity, bluetooth, netd.o need the same.
 - Not checked: libui(DP11) vs DP21 libgui/SurfaceFlinger ABI (needs a device boot).
 No image produced, nothing flashed/booted/published.
+
+## Static port analysis and CI build (HAG-52 option (a), 2026-12-08). UNTESTED, never booted, not device-safe
+Workflow `port-sites.yml` (this repo, runs 47916880971..47925592576; scripts in `tools/a18/`, reference tools pinned from tb-x606v-android17@44cde4e under `tablet/`). No images were uploaded; builds ran in the private archive repo (branch `a18-beta1`).
+
+### Exact input hashes (SHA-256, extracted from the pinned GSIs)
+| binary | DP11.261016.003 (A17 tables matched) | DP21.261120.006 |
+|---|---|---|
+| netbpfload | ca1b12368362d4f1e990b5e8b1faf0386ba8c38bf6e8749ceab07b34e4f1ea44 | 7cd92bd4f85fb2b5e0aaa0f8bcc82ddd821ccb6087d4c3a5e0607f5779f7168e |
+| libnetd_updatable.so | 686162d9cdb634f362a84a203a14e5c410c8c49e6727e5a7f6b16e6d47d482e4 | e9c32b2622e80054cd4cbc8ac8a2ef0b4111c2f3e642a87c5076de7e79e65042 |
+| libservice-connectivity.so | 9d6de5cc8419c5f289d5d69d9c5c01ebdbfc93c1e3f3ae468b679f50b56b6f19 | 8b5a8f488942c86119f76e89eb6fc570ca166986c6b7380e15ead991cfff034b |
+| libbluetooth_jni.so | e0ae3969c6dc2d606d384ebf5beed735e2ddd5f0ff6d1da674329fff1bee64e8 | c7914353d7a822510addf6864c66fbc9fe5f234e6b5814433fbeb829d0373dfe |
+| netd.o | 1b2bb136a4de20830e92ed78d915edf0245f886a4c111526fdf63b6c1c798fa1 | 90e5f8ddc7ec06e348f42e727d5aa2b8c59daf35a5a1a5766560d57f66453848 |
+The DP11 hashes matched the A17 patch tables, which confirms the extraction is faithful.
+
+### Patch sites mapped DP11 -> DP21 (instruction windows with masked immediates, then read by hand; every declared branch target is asserted at patch time)
+- netbpfload: 19 sites. 18 at identical addresses, 1 moved (0xaf10 -> 0xaf1c, identical 8-instruction context). No new kernel strings in this binary.
+- libnetd_updatable: DP21 adds 3 kernel gates that throw "unsupported" (25Q4+ kernel < 5.10 at 0xa2e8, 26Q3+ < 5.15 at 0xa310, 27Q2+ < 6.1 at 0xa354, strings confirmed). Table: 0x99e4 nop, 0x9e48 and 0x9f64 skip as in A17, plus the 3 new gates skipped, 0xc12c and 0xc418 nop (the flag moved from offset 0x34 to 0x40). New gates are patched by analogy with the A17 gates; their behaviour on 4.9 is unverified.
+- libservice-connectivity: 1 site (0xbdac), same shape as A17.
+- libbluetooth_jni: 2 tbz pairs (0xc7d644/0xc7da04) and the SSP check (0xb0f894); targets verified.
+- netd.o: pattern-based patch, ran without error in CI (no addresses).
+Patch tools: `tools/a18/patch_binaries.py`, `patch_bluetooth.py` (archive repo), overlaid by the build workflow. Unknown hashes still stop the build (fail closed).
+Not understood: netbpfload has a new kernel-version predicate near 0xa47c (accepts 4.9.0 and 4.14 explicitly). No gate was identified in it, but it was not read in full.
+
+### libui (static, not a boot)
+- DP21 libs needing libui.so: 28; symbols they use from DP21 libui that DP11 libui lacks: 0.
+- DP11 libui (64-bit) undefined symbols: 223; 1 unresolved against DP21 libs (mapper@2.1 `IMapper::castFrom`). Cause: DP21 lacks `android.hardware.graphics.mapper@2.1.so` (64-bit) and, for 32-bit, allocator@2.0/3.0 and mapper@2.0/2.1/3.0. The build now adds these from the DP11 GSI (hashes in the CI log, run 47926269409).
+- NOT checked: struct/vtable/field layout of GraphicBuffer, Fence, etc. between DP11 libui and DP21 libgui/SurfaceFlinger. Symbol presence does not prove ABI compatibility. Only a device boot can.
+
+### CI builds (no upload; images discarded with the runner)
+- Run 47922586722: all patches pass, system and vendor images built. e2fsck, size and sepolicy checks passed. system-a17-pixel.img 105cb14b0ff82a51f480154300fd427330a6851eb7ab2608e9c91df7926c6396.
+- Run 47926269409 (with the added HIDL libs): same checks passed. system-a17-pixel.img 543b39899f8ab3e6e87875c56e55f1dec7f89e2c2bedf8c233b8166034c999ba, vendor-a17.img 06c601001dbe20e822cbd27326d5881a0c401adf55f698298cd73772410d668a. build.prop: ro.build.id=DP21.261120.006, sdk 37.
+- The name `system-a17-pixel.img` is the A17 builder's file name, not a version claim.
+
+### Skipped or substituted changes
+- libandroid_runtime budget-watcher patch skipped (DP21 changed the natives): only affects apps that register a memory-budget listener.
+- DP11 libui and its HIDL gralloc libs substituted for DP21's (experiment).
+- No Pixel layer, kernel or publish step, as before.
