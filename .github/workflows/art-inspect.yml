@@ -19,39 +19,7 @@ jobs:
           ls -l ar*.so
       - name: Inspect
         run: |
-          pip install -q pyelftools
-          for v in 11 21; do
-            echo "=== DP$v"
-            python3 - $v <<'PY'
-          import sys
-          from elftools.elf.elffile import ELFFile
-          from elftools.elf.relocation import RelocationSection
-          v=sys.argv[1]; f=open('ar%s.so'%v,'rb'); e=ELFFile(f)
-          rel={}
-          for sec in e.iter_sections():
-              if isinstance(sec,RelocationSection):
-                  for r in sec.iter_relocations():
-                      if r['r_info_type']==1027: rel[r['r_offset']]=r['r_addend']
-          data=open('ar%s.so'%v,'rb').read()
-          def off2va(o):
-              for sg in e.iter_segments():
-                  if sg['p_type']=='PT_LOAD' and sg['p_offset']<=o<sg['p_offset']+sg['p_filesz']: return o-sg['p_offset']+sg['p_vaddr']
-          def va2off(a):
-              for sg in e.iter_segments():
-                  if sg['p_type']=='PT_LOAD' and sg['p_vaddr']<=a<sg['p_vaddr']+sg['p_filesz']: return a-sg['p_vaddr']+sg['p_offset']
-          def cstr(a): o=va2off(a); return data[o:data.index(b'\0',o)].decode('latin1')
-          for slot,ptr in sorted(rel.items()):
-              o=va2off(ptr) if va2off(ptr) is not None else None
-              if o is None or o>=len(data): continue
-              try: n=cstr(ptr)
-              except Exception: continue
-              if n.startswith('nativeRegister') or n.startswith('nativeGet') and 'Budget' in n:
-                  print(n,'sig',cstr(rel[slot+8]) if slot+8 in rel else '?','fn',hex(rel.get(slot+16,0)))
-          PY
-            aarch64-linux-gnu-objdump -d ar$v.so > ar$v.s
-            for a in $(python3 -c "
-          import sys
-          print(' '.join(sys.argv[1:]))" ${v/11/1b54e8 2880f4 288104 2991a0} ${v/21/1d9360 28abd8 2c8454}); do :; done
-          done
-          for a in 1b54e0 2880ec 288100 2991a0; do echo "--- DP11 $a"; awk -v a="$a" 'BEGIN{t=strtonum("0x" a)} {x=$1; sub(":","",x); n=strtonum("0x" x); if(n>=t&&n<t+40) print}' ar11.s; done
-          for a in 1d9358 28abd0 2c8450; do echo "--- DP21 $a"; awk -v a="$a" 'BEGIN{t=strtonum("0x" a)} {x=$1; sub(":","",x); n=strtonum("0x" x); if(n>=t&&n<t+40) print}' ar21.s; done
+          aarch64-linux-gnu-objdump -d ar21.so > ar21.s
+          grep -n "MemoryBudgetWatcher_create.*plt>$\|MemoryBudgetWatcher_destroy.*plt>$\|MemoryBudgetManager_getPackageMemoryEventsFd.*plt>$" ar21.s | head
+          echo "--- 28b158"; awk 'BEGIN{t=strtonum("0x28b158")} {x=$1; sub(":","",x); n=strtonum("0x" x); if(n>=t&&n<t+0x120) print}' ar21.s | cut -c1-140
+          echo "--- 28abe4 .. 28ac30"; awk 'BEGIN{t=strtonum("0x28abe4")} {x=$1; sub(":","",x); n=strtonum("0x" x); if(n>=t&&n<t+0x50) print}' ar21.s | cut -c1-140
