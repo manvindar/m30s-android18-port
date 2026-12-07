@@ -1,0 +1,26 @@
+name: gsi-check
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and verify the pinned GSI
+        run: |
+          set -eu
+          U=https://dl.google.com/developers/android/daifuku/images/gsi/aosp_arm64-exp-DP21.261120.006-17058340-99bc845a.zip
+          curl -sSL -o gsi.zip "$U"
+          ls -l gsi.zip
+          echo "99bc845a703ec20671bf2281b60d9b7197eb87d30f045ea7312cb2fc7c069ff1  gsi.zip" | sha256sum -c -
+          unzip -l gsi.zip
+      - name: Inspect system.img
+        run: |
+          set -eu
+          sudo apt-get install -y -qq e2fsprogs erofs-utils android-sdk-libsparse-utils >/dev/null
+          unzip -q gsi.zip system.img
+          file system.img
+          if file system.img | grep -qi sparse; then simg2img system.img raw.img; else mv system.img raw.img; fi
+          file raw.img; ls -l raw.img; sha256sum raw.img
+          debugfs -R "cat /system/build.prop" raw.img 2>/dev/null | grep -E "^ro\.(build\.(version|id|fingerprint|date)|system\.build\.version)" || true
+          echo "--- apex:"; debugfs -R "ls -l /system/apex" raw.img 2>/dev/null | awk '{print $NF}' | head -60
+          echo "--- vndk / vintf:"; debugfs -R "ls /system/etc/vintf" raw.img 2>/dev/null | head; debugfs -R "ls /system/lib64/vndk-34" raw.img 2>&1 | head -3
+          echo "--- shared_blocks:"; dumpe2fs -h raw.img 2>/dev/null | grep -iE "features|block count|free blocks"
