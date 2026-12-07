@@ -16,3 +16,8 @@
 - `check_patches.py` is referenced in A17-BUILD.md but is not in the m30s-pixel-port repo; not run.
 - `tools/img/build_a17.py` needs, besides the GSI: a LineageOS 23.2 donor GSI (`--donor`), Android 14 VNDK v30 files (`--vndk-dir`), an `--a14fs` dir from `make_a14fs.py`, Android SDK build-tools and e2fsprogs. Those are multi-GB local inputs, not available to CI or the 3 GiB-free Mac.
 - So no image has been built; the port is NOT started beyond source verification and GSI inspection.
+
+## First CI build attempt (run 47895370850 in manvindar/m30s-pixel-port-private-archive, branch a18-beta1) - FAILED
+- All downloads, vendor image and the donor/VNDK/a14fs steps passed with the DP21 GSI. The system-image step failed at patch step 3 (libc/linkers/libui...): `tablet/tools/framework/patch_services_jar.py` asserts `('handler pattern', 0)`, i.e. the dex byte pattern it patches in services.jar is absent in DP21. The A17 DP11 patch does not apply to Beta 1 as is.
+- No image was produced. Nothing booted or flashed.
+- Next: dump DP21 services.jar in CI, find the changed handler code, adapt the pattern, rerun; further patches may fail after it.
