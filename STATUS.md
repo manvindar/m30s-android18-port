@@ -21,3 +21,9 @@
 - All downloads, vendor image and the donor/VNDK/a14fs steps passed with the DP21 GSI. The system-image step failed at patch step 3 (libc/linkers/libui...): `tablet/tools/framework/patch_services_jar.py` asserts `('handler pattern', 0)`, i.e. the dex byte pattern it patches in services.jar is absent in DP21. The A17 DP11 patch does not apply to Beta 1 as is.
 - No image was produced. Nothing booted or flashed.
 - Next: dump DP21 services.jar in CI, find the changed handler code, adapt the pattern, rerun; further patches may fail after it.
+
+## Blocker: DP21 libui has no HIDL gralloc mapper (2026-12-07, CI run 47906387314)
+- services.jar HintManagerService patch adapted (tools/a18/patch_services_jar.py in the private archive repo, branch a18-beta1); it ran through in build 47899290447.
+- Same build then failed at `patch_libui.py`: no `cmp w0,#0x23 ; b.gt` hits. Inspection of DP21 /system/lib64/libui.so: strings show only Gralloc4Mapper (60 hits) and Gralloc5Mapper (49); Gralloc2Mapper, Gralloc3Mapper, IMapper@2/@3 and android_get_device_api_level are absent (0 hits).
+- The M30s vendor (Samsung, Android 10 base) only has HIDL gralloc mapper 2.1. A byte patch cannot restore code that no longer exists; the port needs a compatibility layer (not a patch). Later patches were not reached.
+- Not built, not tested, not booted.
