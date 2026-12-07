@@ -2,12 +2,18 @@
 import sys, re
 from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM
 md = Cs(CS_ARCH_ARM64, CS_MODE_ARM); W = '/tmp/a18port'
-def dis(path):
-    d = open(path, 'rb').read(); n = len(d) // 4 * 4
-    return {i.address: f'{i.mnemonic} {i.op_str}' for i in md.disasm(d[:n], 0)}
+class Dis:
+    def __init__(s, path): s.d = open(path, 'rb').read(); s.c = {}
+    def __contains__(s, a): return 0 <= a < len(s.d) - 3
+    def __getitem__(s, a):
+        if a not in s.c:
+            i = next(md.disasm(s.d[a:a + 4], a), None); s.c[a] = f'{i.mnemonic} {i.op_str}' if i else '.word'
+        return s.c[a]
+    def __iter__(s): return iter(range(0, len(s.d) - 3, 4))
+def dis(path): return Dis(path)
 def show(D, lo, hi): return '\n'.join(f'  {a:#x}: {D[a]}' for a in range(lo, hi, 4) if a in D)
 def anchors(D, rx, ctx=6):
-    for a in sorted(D):
+    for a in D:
         if re.search(rx, D[a]): print(f'--- {a:#x} {D[a]}\n' + show(D, a - ctx*4, a + (ctx+1)*4))
 n11, n21 = dis(f'{W}/netd_updatable.11'), dis(f'{W}/netd_updatable.21')
 for lo, hi, t in ((0x9e30, 0x9f70, 'gate 0x9e48/0x9f64'), (0xa2c8, 0xa2e0, 'target a2d4'), (0xc1f0, 0xc230, '0xc200'), (0xc700, 0xc730, '0xc718')):
@@ -20,5 +26,5 @@ for lo, hi, t in ((0xc49b90, 0xc49bf0, 'bt tbz1 0xc49bbc'), (0xc49f50, 0xc49fb0,
 print('\n##### bluetooth DP21 around exits 0xc7d670 / 0xc7dabc')
 for lo, hi in ((0xc7d620, 0xc7d680), (0xc7da70, 0xc7dac8)): print(show(b21, lo, hi)); print()
 print('\n##### bluetooth DP21 tbz w20,#0 inside 0xc7d000-0xc7e000')
-for a in sorted(b21):
+for a in range(0xc7d000, 0xc7e000, 4):
     if 0xc7d000 <= a < 0xc7e000 and re.match(r'^tbz w20, #0, ', b21[a]): print(f'  {a:#x}: {b21[a]}')
