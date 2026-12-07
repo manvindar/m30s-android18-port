@@ -10,16 +10,17 @@ def info(p):
     return need, und, exp
 need, und, _ = info(f'{W}/libui11')
 need21, und21, _ = info(f'{W}/libui21')
-print('DP11 libui NEEDED:', need); print('DP21 libui NEEDED:', need21)
+print('DP11 libui NEEDED:', len(need)); [print('  ', x) for x in need]; print('DP21 libui NEEDED:', len(need21)); [print('  ', x) for x in need21]
 print('NEEDED only DP11:', sorted(set(need) - set(need21)), '; only DP21:', sorted(set(need21) - set(need)))
 def find(n):
     for root, _, fs in os.walk(L):
-        if n in fs: return os.path.join(root, n)
+        if n in fs and os.path.isfile(os.path.join(root, n)): return os.path.join(root, n)
 exps = {}; missing_lib = []
 for n in need:
     p = find(n)
     if not p: missing_lib.append(n); continue
-    exps[n] = info(p)[2]
+    try: exps[n] = info(p)[2]
+    except Exception as ex: missing_lib.append(n + ' (unreadable)')
 print('NEEDED libs absent from DP21 /system/lib64:', missing_lib, '(may be in apex/vndk/vendor, not checked)')
 allexp = set().union(*exps.values()) if exps else set()
 unres = sorted(u for u in und if u not in allexp)
