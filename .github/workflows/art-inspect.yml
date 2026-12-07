@@ -1,0 +1,33 @@
+name: Inspect libandroid_runtime budget watchers
+on: workflow_dispatch
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq e2fsprogs unzip binutils-aarch64-linux-gnu >/dev/null
+      - name: Get libs
+        run: |
+          curl -L --fail --retry 5 -o a.zip https://dl.google.com/developers/android/daifuku/images/gsi/aosp_arm64-exp-DP21.261120.006-17058340-99bc845a.zip
+          echo "99bc845a703ec20671bf2281b60d9b7197eb87d30f045ea7312cb2fc7c069ff1  a.zip" | sha256sum -c -
+          unzip -q a.zip system.img && mv system.img s21.img && rm a.zip
+          debugfs -R 'dump /system/lib64/libandroid_runtime.so ar21.so' s21.img
+          curl -L --fail --retry 5 -o b.zip https://dl.google.com/developers/android/cinnamonbun/images/gsi/aosp_arm64-exp-DP11.261016.003-16708287-d735a3b1.zip
+          echo "d735a3b11fe1b76a736f325f5500f7211167642fe2ed39dae0cf530d1cf51436  b.zip" | sha256sum -c -
+          unzip -q b.zip system.img && mv system.img s11.img && rm b.zip
+          debugfs -R 'dump /system/lib64/libandroid_runtime.so ar11.so' s11.img
+          ls -l ar*.so
+      - name: Inspect
+        run: |
+          for v in 11 21; do
+            echo "=== DP$v"; strings -a ar$v.so | grep -i "budget" | head -20
+            aarch64-linux-gnu-objdump -d ar$v.so > ar$v.s
+            python3 - $v <<'PY'
+          import struct,sys
+          v=sys.argv[1]; d=open('ar%s.so'%v,'rb').read(); W=struct.unpack_from('<%dI'%(len(d)//4),d,0)
+          for k in (1,2):
+              L=[i for i in range(len(W)-3) if W[i]==0xaa0203e1 and W[i+1]==0x52800002|(k<<5) and W[i+2]>>26==5]
+              print('kind',k,[hex(i*4) for i in L])
+              for i in L: print('  ',hex(i*4),[hex(w) for w in W[i-2:i+4]],'-> b target word',hex(i*4+8+(((W[i+2]&0x3ffffff)^0x2000000)-0x2000000)*4))
+          PY
+          done
