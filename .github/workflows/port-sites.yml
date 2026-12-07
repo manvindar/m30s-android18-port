@@ -25,7 +25,4 @@ jobs:
       - name: Analyse
         run: python3 tools/a18/port_sites.py s11.img s21.img tablet
       - name: Hand-match helpers
-        run: python3 tools/a18/port_hand2.py
-      - name: Aligned diffs
-        run: |
-          for t in "netd_updatable 0x1000 0x1b000" "service_connectivity 0x1000 0x20000" "netbpfload 0x1000 0x1b000"; do echo "##### DIFF $t"; python3 tools/a18/port_diff.py $t; done
+        run: python3 tools/a18/port_hand3.py
