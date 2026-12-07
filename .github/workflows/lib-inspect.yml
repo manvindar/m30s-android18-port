@@ -15,8 +15,7 @@ jobs:
           ls -l libui.so
       - name: Inspect
         run: |
-          strings -a libui.so | grep -i "mapper\|gralloc" | head -40
+          for k in Gralloc2Mapper Gralloc3Mapper Gralloc4Mapper Gralloc5Mapper api_level IMapper@2 IMapper@3 mapper@2 mapper@3 mapper@4 mapper@5; do echo "$k: $(strings -a libui.so | grep -c "$k")"; done
+          strings -a libui.so | grep -i "api_level\|IMapper\|mapper@\|missing\|libgralloctypes\|Gralloc[235]" | grep -v "^_ZNK\?7android1[34]Gralloc4" | head -60
           aarch64-linux-gnu-objdump -d libui.so > ui.s
-          grep -n "android_get_device_api_level" ui.s | head -20
-          for n in $(grep -n "bl .*android_get_device_api_level" ui.s | cut -d: -f1); do echo "=== call at line $n"; sed -n "$((n-6)),$((n+12))p" ui.s; done | head -300
-          echo "=== usage mask movz"; grep -n "mov.*#0x2400\|movk.*#0x28, lsl #16" ui.s | head
+          grep -n "cmp.*w0, #0x23\|cmp.*w0, #0x24\|cmp.*w0, #0x25" ui.s | head -20
