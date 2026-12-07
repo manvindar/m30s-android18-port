@@ -16,6 +16,7 @@ def scan(p):
 for v in ('11', '21'):
     d = f'{W}/L64_{v}'
     for n in ('libgui.so', 'libsurfaceflinger.so', 'libhwui.so', 'libandroid.so', 'libmediandk.so', 'libandroid_runtime.so', 'libEGL.so', 'libcamera_client.so', 'libmedia.so', 'libstagefright.so', 'libsurfaceflingerflinger.so', 'libcompositionengine.so', 'librenderengine.so'):
-        p = os.path.join(d, n)
-        if os.path.isfile(p):
+        p = next((os.path.join(r, n) for r, _, fs in os.walk(d) if n in fs and os.path.isfile(os.path.join(r, n))), None)
+        print(f'DP{v} {n}:', 'found' if p else 'ABSENT') if not p else None
+        if p:
             r = scan(p); print(f'DP{v} {n}: sizeof(GraphicBuffer) at `new` sites: {sorted(set(r))} ({len(r)} sites)')
