@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Tools
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq e2fsprogs unzip >/dev/null && pip install -q capstone pyelftools lz4
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq e2fsprogs unzip binutils-aarch64-linux-gnu >/dev/null && pip install -q capstone pyelftools lz4
       - name: Images
         run: |
           for v in 21 11; do
@@ -25,4 +25,4 @@ jobs:
       - name: Analyse
         run: python3 tools/a18/port_sites.py s11.img s21.img tablet
       - name: Hand-match helpers
-        run: python3 tools/a18/review1.py
+        run: python3 tools/a18/review2.py && python3 tools/a18/port_hand6.py >/dev/null && python3 tools/a18/review3.py
