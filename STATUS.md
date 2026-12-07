@@ -73,3 +73,21 @@ Not understood: netbpfload has a new kernel-version predicate near 0xa47c (accep
 - libandroid_runtime budget-watcher patch skipped (DP21 changed the natives): only affects apps that register a memory-budget listener.
 - DP11 libui and its HIDL gralloc libs substituted for DP21's (experiment).
 - No Pixel layer, kernel or publish step, as before.
+
+## Static review of remaining risks (2026-12-08; workflow runs 47928226541, 47928717095, 47929202545, 47929801575). Static evidence only; says nothing about runtime
+### netbpfload predicate near 0xa47c
+It is a small function that reads the kernel major.minor (`ldrh [0x180f2]`, shifted left 16) and returns 1 when it is in a fixed list of long-term kernels, else 0. DP11 list: 4.4, 4.9, 4.14, 4.19, 5.4, 5.10, 5.15, 6.1, 6.6, 6.12 (6.18 not present in DP11 code: 0x6120000 is 6.18). DP21 list: the same plus 7.3 (`0x7030000`); the compare tree was only reshaped. 4.9 (`0x4090000`) is accepted in both builds (DP11 at 0xa500, DP21 at 0xa47c). So the diff adds no new rejection of 4.9. Not established: who consumes the return value (the callers I found call a different function at 0xa1dc).
+### DP11 libui versus DP21 callers (symbols and sizes)
+- 28 DP21 libs in /system/lib64 and the 5 DP21 /system/bin programs that load libui.so (surfaceflinger, cameraserver, virtual_camera, screencap, screenrecord) use no libui symbol that DP11 libui lacks (0 of 33).
+- DP11 libui OBJECT symbols differ in size only for `com::android::graphics::libui::flags::flag_provider` vtable (48 -> 40 bytes); the GraphicBuffer, mapper and allocator vtables have equal sizes.
+- Caller-side `new GraphicBuffer`: size 3376 at every site found in DP11 and DP21 libandroid and libandroid_runtime, and in DP21 surfaceflinger (surfaceflinger also shows a size-32 site that is a different object).
+- Only in DP11 libui (45): all Gralloc2/3 mapper/allocator code, `Singleton<GraphicBufferAllocator>::getInstance`, an old Gralloc4/5 `lock` overload, the flag `require_gralloc4_or_newer`. Only in DP21 libui (2): new Gralloc4/5 `lock` overload. No DP21 caller references any of these.
+- 140 of 474 shared functions have a different code size (GraphicBuffer ctor/dtor/reallocate/unflatten, GraphicBufferMapper, GraphicBufferAllocator, Gralloc5Mapper). That is DP21 behaviour that the DP11 build does not have: for example Gralloc5Mapper getters changed, GraphicBuffer destructor grew 648 -> 900 bytes.
+### Unresolved
+- Same symbol name does not mean same behaviour or same struct layout; field offsets inside GraphicBuffer used by inline caller code were not extracted. The equal 3376-byte size and equal vtable sizes are consistent with the same layout but do not prove it.
+- Whether DP21 libgui/SurfaceFlinger call the DP11 libui in a way that works with the M30s HIDL mapper 2.1 is untested.
+- libandroid_runtime budget patch skipped; netd_updatable's 3 new kernel gates patched by analogy.
+### Practical next steps
+1. Extract GraphicBuffer inline field offsets (e.g. mBufferMapper, mId, mGenerationNumber) from DP21 callers and DP11 libui to confirm layout (a few hours; still static).
+2. Device boot by Pam with god's go: only way to test; needs a retrievable image, which the artifact quota blocks (a one-off approved download route would be needed, not decided here).
+3. Otherwise stop and keep this as the evidence.
