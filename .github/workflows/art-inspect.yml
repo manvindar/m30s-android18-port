@@ -20,6 +20,8 @@ jobs:
       - name: Inspect
         run: |
           aarch64-linux-gnu-objdump -d ar21.so > ar21.s
-          grep -n "MemoryBudgetWatcher_create.*plt>$\|MemoryBudgetWatcher_destroy.*plt>$\|MemoryBudgetManager_getPackageMemoryEventsFd.*plt>$" ar21.s | head
-          echo "--- 28b158"; awk 'BEGIN{t=strtonum("0x28b158")} {x=$1; sub(":","",x); n=strtonum("0x" x); if(n>=t&&n<t+0x120) print}' ar21.s | cut -c1-140
-          echo "--- 28abe4 .. 28ac30"; awk 'BEGIN{t=strtonum("0x28abe4")} {x=$1; sub(":","",x); n=strtonum("0x" x); if(n>=t&&n<t+0x50) print}' ar21.s | cut -c1-140
+          rng() { awk -v a="$1" -v b="$2" 'BEGIN{lo=strtonum("0x" a);hi=strtonum("0x" b)} {x=$1; sub(":","",x); n=strtonum("0x" x); if(n>=lo&&n<hi) print}' ar21.s | cut -c1-140; }
+          echo "--- calls 1d936c-1d9a00"; rng 1d936c 1d9a00 | grep -E "bl\s|ret"
+          echo "--- calls 2c8460-2c8700"; rng 2c8460 2c8700 | grep -E "bl\s|ret"
+          echo "--- 2bbdf0-2bbe30"; rng 2bbdf0 2bbe30
+          echo "--- who tail-calls nativeRegister: adr/str of nativeRegisterProcess"; strings -a -t x ar21.so | grep -E "nativeRegister|OverBudgetListener|\)J" | head
