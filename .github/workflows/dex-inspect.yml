@@ -1,0 +1,31 @@
+name: Inspect DP21 services.jar (HintManagerService)
+on: workflow_dispatch
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: android-actions/setup-android@v4
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq e2fsprogs android-sdk-libsparse-utils unzip >/dev/null
+          sdkmanager "build-tools;35.0.0" >/dev/null
+          echo "BT=$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_ENV"
+      - name: Get GSI services.jar
+        run: |
+          curl -L --fail --retry 5 -o gsi.zip https://dl.google.com/developers/android/daifuku/images/gsi/aosp_arm64-exp-DP21.261120.006-17058340-99bc845a.zip
+          echo "99bc845a703ec20671bf2281b60d9b7197eb87d30f045ea7312cb2fc7c069ff1  gsi.zip" | sha256sum -c -
+          unzip -q gsi.zip system.img && rm gsi.zip
+          debugfs -R 'dump /system/framework/services.jar services.jar' system.img
+          ls -l services.jar; unzip -l services.jar | head
+      - name: Disassemble HintManagerService
+        run: |
+          mkdir d && cd d && unzip -q ../services.jar 'classes*.dex'
+          for f in classes*.dex; do
+            if "$BT/dexdump" -d "$f" 2>/dev/null | grep -q 'HintManagerService;'; then echo "== $f"; "$BT/dexdump" -d "$f" > ../all-$f.txt; fi
+          done
+          cd ..
+          for t in all-classes*.txt; do
+            echo "##### $t: getSupportInfo and ctor of HintManagerService"
+            awk '/Class descriptor/{c=($0 ~ /HintManagerService;/)} c' "$t" | awk '/name +: .(getSupportInfo|<init>)/{p=1} /^ *[0-9a-f]+: .*-(virtual|direct|static)? *[{].*PowerHAL/{} p' | head -400
+            grep -n "Could not contact PowerHAL" "$t" | head
+          done
