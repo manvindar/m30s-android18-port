@@ -25,4 +25,4 @@ jobs:
       - name: Analyse
         run: python3 tools/a18/port_sites.py s11.img s21.img tablet
       - name: Hand-match helpers
-        run: python3 tools/a18/port_hand3.py
+        run: python3 tools/a18/port_hand4.py
