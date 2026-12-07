@@ -11,3 +11,8 @@
 - **Version strings inside the image read release=17, codename=DEV, sdk=37, sdk_full=37.2, preview_sdk=3801.** The image does not self-identify as "Android 18". Treat "Android 18 Beta 1" as the programme/page label for DP21 only; the platform API level is 37.x, so the A17 patch library is the right starting point. Not independently verified what Google calls it internally.
 - vintf matrices present: 202404, 202504, 202604 (+ 7, 8). No vndk-34 dir.
 - Nothing built, patched, flashed or booted yet.
+
+## Build inputs gap (2026-12-07)
+- `check_patches.py` is referenced in A17-BUILD.md but is not in the m30s-pixel-port repo; not run.
+- `tools/img/build_a17.py` needs, besides the GSI: a LineageOS 23.2 donor GSI (`--donor`), Android 14 VNDK v30 files (`--vndk-dir`), an `--a14fs` dir from `make_a14fs.py`, Android SDK build-tools and e2fsprogs. Those are multi-GB local inputs, not available to CI or the 3 GiB-free Mac.
+- So no image has been built; the port is NOT started beyond source verification and GSI inspection.
