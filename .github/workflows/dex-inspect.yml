@@ -26,6 +26,6 @@ jobs:
           cd ..
           for t in all-classes*.txt; do
             echo "##### $t: getSupportInfo and ctor of HintManagerService"
-            awk '/Class descriptor/{c=($0 ~ /HintManagerService;/)} c' "$t" | awk '/name +: .(getSupportInfo|<init>)/{p=1} /^ *[0-9a-f]+: .*-(virtual|direct|static)? *[{].*PowerHAL/{} p' | head -400
+            awk '/Class descriptor/{c=($0 ~ /HintManagerService;/)} c' "$t" | awk '/name +: .getSupportInfo./{p=1} /^ +#[0-9]+ +:/{if(p&&!/getSupportInfo/)n++} p{print} /catches/{if(p)q++} q>=1&&/positions/{exit}' | head -200
             grep -n "Could not contact PowerHAL" "$t" | head
           done
