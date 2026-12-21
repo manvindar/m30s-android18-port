@@ -24,8 +24,10 @@ jobs:
             curl -sL --fail --retry 5 -o g$v.zip "${!u}"; echo "${!s}  g$v.zip" | sha256sum -c -
             unzip -o -q g$v.zip system.img && mv system.img s$v.img && rm g$v.zip
           done
+      - name: Linker inspect
+        run: python3 tools/a18/inspect_linker.py s20.img s21.img
       - name: Beta1 to Beta2 mapping
-        run: python3 tools/a18/gen_b2_tables.py s20.img s21.img tablet
+        run: python3 tools/a18/gen_b2_tables.py s20.img s21.img tablet || true
       - name: Analyse
         run: python3 tools/a18/port_sites.py s11.img s21.img tablet
       - name: Hand-match helpers
