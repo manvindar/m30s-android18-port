@@ -63,6 +63,10 @@ for a, t, x in pairs:
     res.append((ra, rt, rx))
 ra, rt = m(ssp[0]), m(ssp[1])
 if ra is not None and rt is not None and ns_['btarget'](raw(new, ra), ra) != rt: bad.append(('bluetooth', 'ssp', 'target mismatch'))
+rs = m(ssp[0]); print('SSP tbz b1', hex(ssp[0]), 'maps to', rs and hex(rs))
+def win(d, a, n=6): return ' | '.join(f'{a+k*4:#x}:{" ".join(insn(d, a+k*4))}' for k in range(-n, n + 1))
+print('SSP b1 window', win(old, ssp[0])); 
+if rs: print('SSP b2 window', win(new, rs)); print('SSP b2 tbz raw', hex(raw(new, rs)), 'target', hex(ns_['btarget'](raw(new, rs), rs)) if (raw(new, rs) >> 24) in (0x36,0x37) else 'notbz')
 print('TABLE bluetooth b2 =', 'pairs', [tuple(hex(v) for v in p) for p in res], 'ssp', (hex(ra), hex(rt)) if ra and rt else None)
 print('PROBLEMS:', bad)
 sys.exit(1 if bad else 0)
