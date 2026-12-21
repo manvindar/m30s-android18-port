@@ -25,7 +25,7 @@ jobs:
             unzip -o -q g$v.zip system.img && mv system.img s$v.img && rm g$v.zip
           done
       - name: Linker inspect
-        run: python3 tools/a18/inspect_linker.py s20.img s21.img
+        run: python3 tools/a18/inspect_linker.py s20.img s21.img tablet
       - name: Beta1 to Beta2 mapping
         run: python3 tools/a18/gen_b2_tables.py s20.img s21.img tablet || true
       - name: Analyse
