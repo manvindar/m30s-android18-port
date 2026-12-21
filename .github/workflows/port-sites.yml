@@ -3,8 +3,8 @@ on: workflow_dispatch
 permissions:
   contents: read
 env:
-  GSI21: https://dl.google.com/developers/android/daifuku/images/gsi/aosp_arm64-exp-DP21.261120.006-17058340-99bc845a.zip
-  GSI21_SHA: 99bc845a703ec20671bf2281b60d9b7197eb87d30f045ea7312cb2fc7c069ff1
+  GSI21: https://dl.google.com/developers/android/daifuku/images/gsi/aosp_arm64-exp-DP21.261204.009-17239458-b2084319.zip
+  GSI21_SHA: b20843195a8d28aa117bca314c9df2b660ff1b0b1aeab29e040a3eb9112bcef3
   GSI11: https://dl.google.com/developers/android/cinnamonbun/images/gsi/aosp_arm64-exp-DP11.261016.003-16708287-d735a3b1.zip
   GSI11_SHA: d735a3b11fe1b76a736f325f5500f7211167642fe2ed39dae0cf530d1cf51436
   TABLET_REF: 44cde4e25a160d95900ad12e3415b5527792be06
