@@ -5,6 +5,8 @@ permissions:
 env:
   GSI21: https://dl.google.com/developers/android/daifuku/images/gsi/aosp_arm64-exp-DP21.261204.009-17239458-b2084319.zip
   GSI21_SHA: b20843195a8d28aa117bca314c9df2b660ff1b0b1aeab29e040a3eb9112bcef3
+  GSI20: https://dl.google.com/developers/android/daifuku/images/gsi/aosp_arm64-exp-DP21.261120.006-17058340-99bc845a.zip
+  GSI20_SHA: 99bc845a703ec20671bf2281b60d9b7197eb87d30f045ea7312cb2fc7c069ff1
   GSI11: https://dl.google.com/developers/android/cinnamonbun/images/gsi/aosp_arm64-exp-DP11.261016.003-16708287-d735a3b1.zip
   GSI11_SHA: d735a3b11fe1b76a736f325f5500f7211167642fe2ed39dae0cf530d1cf51436
   TABLET_REF: 44cde4e25a160d95900ad12e3415b5527792be06
@@ -17,11 +19,13 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq e2fsprogs unzip binutils-aarch64-linux-gnu >/dev/null && pip install -q capstone pyelftools lz4
       - name: Images
         run: |
-          for v in 21 11; do
+          for v in 21 11 20; do
             u=GSI$v; s=GSI${v}_SHA
             curl -sL --fail --retry 5 -o g$v.zip "${!u}"; echo "${!s}  g$v.zip" | sha256sum -c -
             unzip -o -q g$v.zip system.img && mv system.img s$v.img && rm g$v.zip
           done
+      - name: Beta1 to Beta2 mapping
+        run: python3 tools/a18/gen_b2_tables.py s20.img s21.img tablet
       - name: Analyse
         run: python3 tools/a18/port_sites.py s11.img s21.img tablet
       - name: Hand-match helpers
